@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulado Avançado: Endocrinologia</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+        }
+
+        .option-card {
+            transition: all 0.2s ease;
+            cursor: pointer;
+            border: 2px solid #e2e8f0;
+        }
+
+        .option-card:hover:not(.disabled) {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+        }
+
+        .option-card.selected {
+            border-color: #2563eb;
+            background-color: #dbeafe;
+        }
+
+        .option-card.correct {
+            border-color: #10b981 !important;
+            background-color: #d1fae5 !important;
+            color: #065f46;
+        }
+
+        .option-card.wrong {
+            border-color: #ef4444 !important;
+            background-color: #fee2e2 !important;
+            color: #991b1b;
+        }
+
+        .btn-primary {
+            background-color: #2563eb;
+            transition: background-color 0.2s;
+        }
+        .btn-primary:hover {
+            background-color: #1d4ed8;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-gray-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-10">
+        <div class="max-w-4xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fa-solid fa-notes-medical text-blue-600 text-2xl"></i>
+                <h1 class="text-lg font-bold text-gray-800 hidden sm:block">Treino Avançado: Endocrinologia</h1>
+                <h1 class="text-lg font-bold text-gray-800 sm:hidden">Simulado Endo</h1>
+            </div>
+            <div id="progress-container" class="hidden flex items-center space-x-3">
+                <span class="text-sm font-medium text-gray-500">Questão <span id="current-q">1</span> de <span id="total-q">25</span></span>
+                <div class="w-24 h-2 bg-gray-200 rounded-full">
+                    <div id="progress-bar" class="h-2 bg-blue-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow flex items-center justify-center p-4">
+        
+        <!-- Welcome Screen -->
+        <div id="welcome-screen" class="max-w-2xl w-full bg-white p-8 rounded-2xl shadow-lg text-center fade-in">
+            <div class="mb-6 inline-flex items-center justify-center w-20 h-20 bg-blue-100 rounded-full text-blue-600">
+                <i class="fa-solid fa-user-doctor text-4xl"></i>
+            </div>
+            <h2 class="text-3xl font-bold text-gray-900 mb-4">Preparatório de Alto Nível</h2>
+            <p class="text-gray-600 mb-6 text-lg">
+                Você está prestes a iniciar um simulado com <strong>25 questões difíceis</strong> baseadas em diretrizes atuais, focadas em raciocínio clínico e fisiopatológico para provas de residência e ENARE/ENAMED.
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 text-left">
+                <div class="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                    <i class="fa-solid fa-brain text-blue-500 mb-2"></i>
+                    <h3 class="font-semibold">Raciocínio Clínico</h3>
+                    <p class="text-sm text-gray-500">Vignetas e casos complexos.</p>
+                </div>
+                <div class="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                    <i class="fa-solid fa-list-check text-green-500 mb-2"></i>
+                    <h3 class="font-semibold">Gabarito Comentado</h3>
+                    <p class="text-sm text-gray-500">Explicações detalhadas para cada item.</p>
+                </div>
+                <div class="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                    <i class="fa-solid fa-stopwatch text-orange-500 mb-2"></i>
+                    <h3 class="font-semibold">Sem Tempo</h3>
+                    <p class="text-sm text-gray-500">Faça no seu ritmo para aprender.</p>
+                </div>
+            </div>
+            <button onclick="startQuiz()" class="btn-primary text-white px-8 py-4 rounded-xl font-bold text-lg w-full sm:w-auto shadow-lg shadow-blue-500/30">
+                Começar Simulado
+            </button>
+        </div>
+
+        <!-- Quiz Container -->
+        <div id="quiz-container" class="hidden max-w-3xl w-full bg-white rounded-2xl shadow-lg overflow-hidden fade-in">
+            <div class="p-6 sm:p-8">
+                <!-- Category Tag -->
+                <span id="q-category" class="inline-block px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-bold tracking-wide uppercase mb-4">
+                    Categoria
+                </span>
+                
+                <!-- Question Text -->
+                <h2 id="q-text" class="text-lg sm:text-xl font-semibold text-gray-800 mb-6 leading-relaxed">
+                    Carregando pergunta...
+                </h2>
+
+                <!-- Options -->
+                <div id="options-container" class="space-y-3 mb-6">
+                    <!-- Options injected via JS -->
+                </div>
+
+                <!-- Action Button -->
+                <div class="flex justify-end">
+                    <button id="submit-btn" onclick="submitAnswer()" class="btn-primary text-white px-6 py-3 rounded-lg font-semibold shadow-md disabled:opacity-50 disabled:cursor-not-allowed">
+                        Confirmar Resposta
+                    </button>
+                    <button id="next-btn" onclick="nextQuestion()" class="hidden bg-gray-800 hover:bg-gray-900 text-white px-6 py-3 rounded-lg font-semibold shadow-md">
+                        Próxima Questão <i class="fa-solid fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Explanation Panel -->
+            <div id="explanation-panel" class="hidden bg-gray-50 border-t border-gray-200 p-6 sm:p-8">
+                <div class="flex items-start space-x-3">
+                    <i class="fa-solid fa-circle-info text-blue-600 mt-1"></i>
+                    <div>
+                        <h4 class="font-bold text-gray-900 mb-2">Comentário do Especialista</h4>
+                        <div id="explanation-text" class="text-gray-700 text-sm leading-relaxed space-y-2">
+                            <!-- Explanation injected here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="hidden max-w-lg w-full bg-white p-8 rounded-2xl shadow-xl text-center fade-in">
+            <div id="score-icon" class="mb-6 inline-flex items-center justify-center w-24 h-24 rounded-full bg-gray-100 text-5xl">
+                🏆
+            </div>
+            <h2 class="text-3xl font-bold text-gray-900 mb-2">Simulado Finalizado!</h2>
+            <p class="text-gray-500 mb-6">Confira seu desempenho abaixo.</p>
+
+            <div class="flex justify-center items-end space-x-2 mb-8">
+                <span id="final-score" class="text-6xl font-black text-blue-600">0</span>
+                <span class="text-2xl text-gray-400 font-medium mb-2">/ 25</span>
+            </div>
+
+            <p id="feedback-message" class="text-lg font-medium text-gray-700 mb-8 border-t border-b border-gray-100 py-4">
+                Mensagem de feedback...
+            </p>
+
+            <div class="space-y-3">
+                <button onclick="restartQuiz()" class="btn-primary w-full text-white px-6 py-3 rounded-xl font-bold shadow-lg">
+                    Refazer Simulado
+                </button>
+                <button onclick="shareResult()" class="w-full bg-white border border-gray-300 text-gray-700 px-6 py-3 rounded-xl font-bold hover:bg-gray-50">
+                    <i class="fa-solid fa-share-nodes mr-2"></i> Compartilhar Resultado
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="bg-gray-100 py-6 mt-auto">
+        <div class="text-center text-gray-500 text-sm">
+            &copy; 2024 Treinamento Médico Intensivo. Bons estudos!
+        </div>
+    </footer>
+
+    <script>
+        // Data: The 25 Questions
+        const questions = [
+            // BLOCO A
+            {
+                category: "Diagnóstico e Rastreamento",
+                question: "Um homem de 38 anos, assintomático, comparece à consulta de rotina. Seu IMC é de 28,5 kg/m². Ele nega antecedentes familiares de diabetes, mas é sedentário. Traz exames laboratoriais recentes: Glicemia de jejum = 108 mg/dL e HbA1c = 5,8%. Diante desses resultados, optou-se por realizar um Teste de Tolerância Oral à Glicose (TTGO-75g) para estratificação de risco. O resultado da glicemia de 1 hora foi de 215 mg/dL e de 2 horas foi de 138 mg/dL. Considerando as recomendações atuais para utilização da glicemia de 1 hora no TTGO, qual é o diagnóstico e a conduta mais apropriada?",
+                options: [
+                    "O paciente tem Pré-diabetes, pois a glicemia de 2 horas está normal (<140) e a HbA1c está entre 5,7-6,4%. A glicemia de 1 hora não tem valor diagnóstico.",
+                    "O paciente tem Diabetes Mellitus tipo 2 confirmado, pois a glicemia de 1 hora ≥ 209 mg/dL é critério diagnóstico suficiente, independentemente do valor de 2 horas.",
+                    "O diagnóstico é intolerância à glicose (Pré-diabetes). A glicemia de 1 hora elevada sugere alto risco cardiovascular, mas não fecha critério para DM isoladamente.",
+                    "O exame é inconclusivo. Deve-se repetir a glicemia de jejum e HbA1c em 3 meses, pois valores discordantes exigem a 'regra do desempate' pelo teste mais simples."
+                ],
+                correct: 1,
+                explanation: "<strong>Resposta Correta: B</strong><br>A glicemia de 1 hora no TTGO ≥ 209 mg/dL é considerada critério diagnóstico para DM2, sendo superior ao TTGO-2h em alguns contextos para detecção precoce. O valor de 215 mg/dL confirma o diagnóstico."
+            },
+            {
+                category: "Rastreamento",
+                question: "Uma mulher de 34 anos, enfermeira, com IMC 24 kg/m², procura atendimento. Ela não possui hipertensão ou dislipidemia, e não tem história familiar de diabetes. Questiona sobre a necessidade de rastreamento para Diabetes Tipo 2, pois leu sobre novos consensos. Com base nas diretrizes de rastreamento em adultos assintomáticos, qual é a orientação correta para esta paciente?",
+                options: [
+                    "O rastreamento está indicado imediatamente, pois a idade de corte universal para rastreio em assintomáticos foi reduzida para 35 anos, e ela está próxima dessa faixa.",
+                    "Ela não tem indicação de rastreio no momento, devendo aguardar até os 45 anos, salvo se desenvolver obesidade.",
+                    "O rastreio deve ser realizado universalmente em todos os adultos a partir dos 35 anos, independentemente de fatores de risco ou IMC. Portanto, ela deve aguardar completar 35 anos.",
+                    "Ela deve realizar o cálculo do FINDRISC e, se pontuar baixo risco, não necessita de exames laboratoriais, pois seu IMC é normal e ela tem menos de 45 anos."
+                ],
+                correct: 2,
+                explanation: "<strong>Resposta Correta: C</strong><br>A diretriz atual estipula que o rastreio deve ser realizado em TODOS os adultos a partir dos 35 anos, mesmo sem sintomas e independentemente de fatores de risco. Antes dessa idade, apenas se houver sobrepeso/obesidade + fatores de risco."
+            },
+            {
+                category: "Status Glicêmico",
+                question: "Analise o quadro clínico a seguir: Paciente realiza exames de check-up. Glicemia de jejum: 118 mg/dL. HbA1c: 6,3%. O médico solicita um TTGO. Resultados: Jejum: 115 mg/dL; 1h: 190 mg/dL; 2h: 148 mg/dL. Qual a classificação correta do status glicêmico deste paciente baseando-se em todos os parâmetros?",
+                options: [
+                    "Diabetes Mellitus, pois a glicemia de 1h está acima de 180 mg/dL.",
+                    "Pré-diabetes, sustentado por Glicemia de Jejum alterada, HbA1c elevada, e glicemia de 1h e 2h na faixa de risco.",
+                    "Normal, pois a glicemia de 2h é inferior a 200 mg/dL e a HbA1c é inferior a 6,5%.",
+                    "Diabetes Mellitus, pois a glicemia de 2h > 140 mg/dL é diagnóstica de DM franco."
+                ],
+                correct: 1,
+                explanation: "<strong>Resposta Correta: B</strong><br>Todos os parâmetros apontam para Pré-diabetes: Jejum (100-125), HbA1c (5,7-6,4), TTGO-1h (155-208) e TTGO-2h (140-199). O corte para DM na 1ª hora seria ≥ 209."
+            },
+            {
+                category: "Limitações da HbA1c",
+                question: "Sobre o uso da Hemoglobina Glicada (HbA1c) no diagnóstico, assinale a alternativa que apresenta uma limitação fisiopatológica correta descrita no contexto de condições específicas.",
+                options: [
+                    "A HbA1c pode ser falsamente elevada em pacientes com anemia ferropriva ou deficiência de vitamina B12 devido ao aumento do turnover eritrocitário.",
+                    "Na gestação, a HbA1c tende a subestimar a glicemia real devido ao aumento da sobrevida das hemácias e à hemoconcentração fisiológica.",
+                    "A HbA1c é o padrão-ouro para diagnóstico de Diabetes Gestacional, pois reflete a média glicêmica dos 120 dias anteriores, captando a hiperglicemia desde a concepção.",
+                    "Na gestação, a HbA1c não é usada para diagnóstico de DMG, pois ocorre redução da sobrevida das hemácias, hemodiluição e maior turnover, o que reduz artificialmente seus valores."
+                ],
+                correct: 3,
+                explanation: "<strong>Resposta Correta: D</strong><br>Na gestação há hemodiluição, maior turnover eritrocitário e redução da vida média das hemácias, tornando a HbA1c um marcador que pode estar artificialmente baixo, não refletindo fielmente a hiperglicemia pós-prandial."
+            },
+            {
+                category: "Estado Hiperosmolar",
+                question: "Um paciente chega à emergência torporoso. Glicemia capilar 'HI' (acima do limite do aparelho). Gasometria com pH 7,35, HCO3 20. O médico suspeita de Estado Hiperglicêmico Hiperosmolar (EHH). Para confirmar a gravidade da osmolaridade plasmática efetiva, qual fórmula deve ser utilizada e qual o componente laboratorial crucial, além da glicose?",
+                options: [
+                    "2 x (Sódio) + (Glicose/18) + (Ureia/2,8). O sódio é o principal determinante.",
+                    "2 x (Sódio) + (Glicose/18). A ureia é excluída da osmolaridade efetiva por ser permeável à membrana celular.",
+                    "Sódio medido + (Glicose - 100) x 1,6. A correção do sódio é mais importante que a osmolaridade.",
+                    "2 x (Potássio) + (Glicose/18). O potássio intracelular reflete melhor a desidratação celular."
+                ],
+                correct: 1,
+                explanation: "<strong>Resposta Correta: B</strong><br>A osmolaridade plasmática efetiva (tonicidade) é calculada como 2 x Na + Glicose/18. A ureia é um soluto ineficaz (atravessa livremente as membranas), não gerando gradiente osmótico para desidratação celular."
+            },
+            
+            // BLOCO B
+            {
+                category: "Diagnóstico Diferencial",
+                question: "Paciente de 42 anos, IMC 23 kg/m², foi diagnosticado com DM2 há 8 meses. Iniciou dieta e Metformina, porém evoluiu com perda de peso não intencional e piora progressiva do controle glicêmico (HbA1c atual 9,5%). Nega cetoacidose prévia. Ao exame, não apresenta acantose nigricans. Qual a hipótese diagnóstica mais provável e a ferramenta confirmatória?",
+                options: [
+                    "Diabetes Tipo 1 Clássico (Tipo A); confirmar com Peptídeo C baixo imediato.",
+                    "Diabetes MODY 3; confirmar com teste genético para HNF-1alpha.",
+                    "Diabetes LADA (Latent Autoimmune Diabetes of Adulthood); confirmar com dosagem de Anti-GAD.",
+                    "Diabetes Tipo 2 com falência secundária precoce; confirmar com dosagem de insulina basal."
+                ],
+                correct: 2,
+                explanation: "<strong>Resposta Correta: C</strong><br>O quadro é típico de LADA: adulto (>30 anos), fenótipo magro, diagnóstico inicial de DM2, falha rápida aos orais e progressão para insulina. A confirmação é feita pelos autoanticorpos (Anti-GAD é o mais prevalente)."
+            },
+            {
+                category: "Genética e MODY",
+                question: "Uma jovem de 19 anos tem diagnóstico incidental de hiperglicemia leve (115-120 mg/dL) mantida há anos. É assintomática, magra e tem HbA1c de 6,2%. O pai e a avó paterna têm 'diabetes leve' tratado apenas com dieta. Anticorpos anti-ilhotas foram negativos. Qual o tipo de diabetes mais provável e a fisiopatologia envolvida?",
+                options: [
+                    "MODY 2 (Glicoquinase); defeito no 'sensor' de glicose da célula beta, elevando o set-point de secreção de insulina.",
+                    "MODY 3 (HNF-1alpha); defeito progressivo na secreção de insulina com glicosúria renal importante.",
+                    "Diabetes Tipo 1B (Idiopático); ausência de autoimunidade mas com insulinopenia severa e tendência à cetose.",
+                    "Diabetes Mitocondrial; associado à surdez neurossensorial e transmissão materna."
+                ],
+                correct: 0,
+                explanation: "<strong>Resposta Correta: A</strong><br>A história de três gerações (autossômico dominante), início precoce, hiperglicemia leve e estável (tratada com dieta) e anticorpos negativos é clássica do MODY 2 (mutação da Glicoquinase)."
+            },
+            {
+                category: "Exame Físico",
+                question: "Diferenciar lipodistrofia de obesidade central severa pode ser desafiador, pois ambas geram resistência insulínica extrema. Segundo o texto base, qual achado ao exame físico é fundamental para distinguir a Lipodistrofia (generalizada ou parcial) da Obesidade comum?",
+                options: [
+                    "A presença de acantose nigricans, que é exclusiva da Lipodistrofia.",
+                    "O IMC elevado, que exclui Lipodistrofia por definição.",
+                    "A perda patológica de gordura subcutânea (veias proeminentes, musculatura aparente) em contraste com acúmulo ectópico ou regional, versus o excesso global de gordura na obesidade.",
+                    "A presença de esteatose hepática, que ocorre na Obesidade mas é rara na Lipodistrofia."
+                ],
+                correct: 2,
+                explanation: "<strong>Resposta Correta: C</strong><br>A chave diagnóstica na Lipodistrofia é a ausência/perda de tecido adiposo subcutâneo (glúteos, membros), deixando músculos e veias aparentes ('aspecto atlético' enganoso), paradoxalmente associado a depósitos ectópicos."
+            },
+            {
+                category: "Fisiopatologia DM1",
+                question: "Sobre a fisiopatologia autoimune do Diabetes Tipo 1A, qual a sequência correta de eventos descrita na história natural da doença?",
+                options: [
+                    "Insulite → Perda de massa beta → Predisposição Genética → Gatilho ambiental → Diabetes clínico.",
+                    "Predisposição genética → Gatilho ambiental → Insulite/Autoanticorpos → Perda de massa beta (pré-clínico) → Início clínico (sobra < 10-20% de células).",
+                    "Gatilho ambiental → Resistência insulínica aguda → Exaustão pancreática → Autoimunidade secundária → Diabetes.",
+                    "Predisposição genética → Perda da primeira fase de insulina → Insulite → Aparecimento de anticorpos → Diabetes clínico."
+                ],
+                correct: 1,
+                explanation: "<strong>Resposta Correta: B</strong><br>A sequência correta é: Terreno genético → Fator ambiental → Ativação imune (Insulite/Anticorpos) → Destruição progressiva e assintomática → Sintomas clínicos (quando resta pouca massa funcional)."
+            },
+            {
+                category: "Laboratório",
+                question: "O Peptídeo C é uma ferramenta útil no diagnóstico diferencial. Em qual cenário clínico sua interpretação está correta?",
+                options: [
+                    "Peptídeo C alto e hipoglicemia sugerem uso factício de insulina exógena.",
+                    "Peptídeo C indetectável em paciente obeso exclui a necessidade de insulina, indicando apenas resistência severa.",
+                    "Peptídeo C é equimolar à insulina endógena; níveis baixos indicam falência beta (comum no DM1 e DM2 de longa data), enquanto níveis altos sugerem resistência insulínica ou insulinoma.",
+                    "Peptídeo C não serve para diferenciar DM1 de DM2, pois ambos cursam com níveis baixos desde o início da doença."
+                ],
+                correct: 2,
+                explanation: "<strong>Resposta Correta: C</strong><br>O Peptídeo C é liberado na proporção 1:1 com a insulina. Baixo no DM1, normal/alto no DM2 (inicialmente) devido à hiperinsulinemia compensatória."
+            },
+            
+            // BLOCO C
+            {
+                category: "Emergência (CAD)",
+                question: "Paciente em Cetoacidose Diabética (CAD) grave, dá entrada com K+ sérico de 3,0 mEq/L, Glicemia 450 mg/dL e pH 7,1. Qual é a conduta imediata mandatória referente à insulinoterapia e reposição eletrolítica?",
+                options: [
+                    "Iniciar insulina regular em bolus 0,1 U/kg seguida de infusão contínua, e repor potássio simultaneamente na solução de hidratação.",
+                    "Iniciar insulina apenas após o K+ ser corrigido para > 3,3 mEq/L, realizando reposição agressiva de potássio (10-30 mEq/h) enquanto se expande o volume.",
+                    "Não administrar potássio, pois a acidose causa shift de K+ para fora da célula; ao corrigir o pH com insulina, o potássio subirá naturalmente.",
+                    "Administrar Bicarbonato de Sódio 8,4% para corrigir o pH primeiro, pois a acidose impede a ação da insulina e diminui o potássio."
+                ],
+                correct: 1,
+                explanation: "<strong>Resposta Correta: B</strong><br>É proibido ligar insulina com K+ < 3,3 mEq/L pois a insulina desloca o K+ para o intracelular, causando arritmias fatais. Deve-se repor K+ primeiro."
+            },
+            {
+                category: "Emergência (EHH)",
+                question: "Durante o tratamento de um Estado Hiperglicêmico Hiperosmolar (EHH) em um idoso, a glicemia baixou de 800 mg/dL para 250 mg/dL. O paciente ainda está sonolento, mas hemodinamicamente estável. O sódio corrigido é de 155 mEq/L. Qual a conduta adequada para a etapa de manutenção dos fluidos e glicemia?",
+                options: [
+                    "Suspender a insulina venosa e iniciar NPH subcutânea imediatamente.",
+                    "Trocar o soro para solução glicofisiológica (ou adicionar glicose ao NaCl 0,45%) e manter a insulina em bomba para evitar hipoglicemia e edema cerebral, mantendo a glicemia entre 250-300 mg/dL até resolução da osmolaridade.",
+                    "Aumentar a velocidade de infusão de insulina para normalizar a glicemia (< 100 mg/dL) o mais rápido possível.",
+                    "Manter apenas Soro Fisiológico 0,9% puro até a glicemia chegar a 100 mg/dL."
+                ],
+                correct: 1,
+                explanation: "<strong>Resposta Correta: B</strong><br>Ao atingir 250 mg/dL, deve-se adicionar glicose à hidratação para prevenir hipoglicemia, permitindo manter a insulina para tratar a hiperosmolaridade sem zerar a glicose."
+            },
+            {
+                category: "Fisiopatologia CAD",
+                question: "Na fisiopatologia da Cetoacidose Diabética, a ausência de insulina e o excesso de hormônios contrarreguladores (glucagon) levam à formação de corpos cetônicos. Qual é a via metabólica específica descrita que culmina na cetogênese?",
+                options: [
+                    "A inibição da lipase hormônio-sensível impede a quebra de gordura, forçando o fígado a usar lactato.",
+                    "O excesso de insulina ativa a gliconeogênese, produzindo acetona como subproduto.",
+                    "O glucagon estimula a lipólise, liberando ácidos graxos livres. No fígado, a beta-oxidação gera excesso de Acetil-CoA. Como o ciclo de Krebs está 'travado' (oxaloacetato desviado para gliconeogênese), o Acetil-CoA é desviado para formar acetoacetato e beta-hidroxibutirato.",
+                    "A falta de insulina impede a entrada de glicose no cérebro, que passa a produzir corpos cetônicos localmente para autoproteção."
+                ],
+                correct: 2,
+                explanation: "<strong>Resposta Correta: C</strong><br>Lipólise intensa libera ácidos graxos, que sofrem beta-oxidação. O excesso de Acetil-CoA resultante, sem conseguir entrar no Ciclo de Krebs (falta de oxaloacetato), é desviado para a cetogênese."
+            },
+            {
+                category: "Manejo da CAD",
+                question: "Um paciente em tratamento para CAD apresenta gasometria de controle após 4 horas: pH 7,28; HCO3 16; Anion Gap 11. Glicemia 180 mg/dL. O paciente está alerta e com fome. Qual a interpretação e o próximo passo?",
+                options: [
+                    "O quadro de CAD está resolvido. Pode-se iniciar insulina subcutânea e dieta, mantendo a venosa por mais 1-2 horas (overlap).",
+                    "O paciente ainda está em acidose metabólica grave, indicado pelo HCO3 baixo. Aumentar insulina venosa.",
+                    "O paciente desenvolveu alcalose respiratória compensatória. Suspender insulina.",
+                    "O Anion Gap normalizou (< 12), indicando resolução da cetoacidose. Contudo, o bicarbonato baixo sugere acidose hiperclorêmica (pelo uso de SF 0,9%). Isso não impede a transição para subcutâneo se o paciente estiver clinicamente bem."
+                ],
+                correct: 3,
+                explanation: "<strong>Resposta Correta: D</strong><br>A normalização do Anion Gap (<12) indica fim da produção de cetoácidos. A acidose restante (HCO3 baixo) é hiperclorêmica (pelo soro fisiológico) e não contraindica a transição para subcutâneo."
+            },
+            {
+                category: "Terapêutica CAD",
+                question: "Sobre a reposição de Bicarbonato na CAD, qual é a recomendação estrita baseada nas evidências atuais apresentadas?",
+                options: [
+                    "Repor se pH < 7,1 para evitar disfunção miocárdica.",
+                    "Repor em todos os casos graves (pH < 7,0 e HCO3 < 10).",
+                    "Repor apenas se pH < 6,9. Acima disso, a insulina e hidratação corrigem a acidose melhor que o bicarbonato exógeno, evitando riscos de hipocalemia e acidose paradoxal do líquor.",
+                    "Repor rotineiramente em crianças para evitar edema cerebral."
+                ],
+                correct: 2,
+                explanation: "<strong>Resposta Correta: C</strong><br>O uso de bicarbonato é restrito a risco de vida iminente (pH < 6,9). Seu uso indiscriminado causa hipocalemia e acidose paradoxal intracelular."
+            },
+            
+            // BLOCO D
+            {
+                category: "Diabetes Gestacional",
+                question: "Uma gestante de 26 semanas realiza o TOTG-75g. Resultados: Jejum: 88 mg/dL; 1 hora: 185 mg/dL; 2 horas: 145 mg/dL. Qual o diagnóstico?",
+                options: [
+                    "Normal, pois jejum e 2 horas estão normais.",
+                    "Intolerância à glicose gestacional, devendo repetir o teste em 4 semanas.",
+                    "Diabetes Mellitus Gestacional (DMG), pois um único valor alterado (1 hora ≥ 180) define o diagnóstico.",
+                    "Diabetes Prévio (Overt Diabetes), devido ao valor de 1 hora muito elevado."
+                ],
+                correct: 2,
+                explanation: "<strong>Resposta Correta: C</strong><br>Critérios de DMG no TOTG 75g: Jejum ≥ 92, 1h ≥ 180, 2h ≥ 153. Basta um valor alterado. Ela tem 185 na 1ª hora, fechando o diagnóstico."
+            },
+            {
+                category: "Fisiopatologia DMG",
+                question: "Qual a diferença fisiopatológica fundamental entre a gestante que desenvolve DMG e a gestante que permanece normoglicêmica, considerando que ambas sofrem aumento dos hormônios contrainsulínicos placentários?",
+                options: [
+                    "A gestante com DMG produz hormônios placentários anormais que destroem a insulina.",
+                    "A gestante normoglicêmica não desenvolve resistência à insulina durante a gravidez.",
+                    "A gestante com DMG possui uma falha na adaptação pancreática (reserva funcional limitada), incapaz de aumentar a secreção de insulina para compensar a resistência fisiológica da gravidez.",
+                    "O feto da gestante com DMG consome menos glicose, deixando sobrar açúcar no sangue materno."
+                ],
+                correct: 2,
+                explanation: "<strong>Resposta Correta: C</strong><br>O problema central é a incapacidade da célula beta materna de aumentar a produção de insulina (hiperinsulinemia compensatória) frente à resistência fisiológica da gestação."
+            },
+            {
+                category: "Diagnóstico Precoce",
+                question: "Uma gestante inicia o pré-natal com 9 semanas. Traz uma glicemia de jejum de 130 mg/dL, confirmada em repetição. Qual o diagnóstico e o principal risco associado a este momento gestacional?",
+                options: [
+                    "Diabetes Gestacional Precoce; risco de macrossomia.",
+                    "Diabetes Mellitus Prévio (Overt); risco elevado de malformações congênitas (embriopatia diabética) e abortamento, pois a hiperglicemia ocorreu durante a organogênese.",
+                    "Pré-diabetes; risco de desenvolver DMG no 3º trimestre.",
+                    "Erro laboratorial, pois fisiologicamente a glicemia cai no 1º trimestre."
+                ],
+                correct: 1,
+                explanation: "<strong>Resposta Correta: B</strong><br>Diabetes diagnosticado no 1º trimestre com critérios de 'não-grávida' (≥ 126) é considerado Diabetes Prévio. Hiperglicemia na organogênese causa teratogênese (malformações)."
+            },
+            {
+                category: "Neonatologia",
+                question: "O recém-nascido de mãe com Diabetes Gestacional não controlado apresenta risco aumentado de hipoglicemia neonatal. Qual o mecanismo explica esse fenômeno?",
+                options: [
+                    "O feto produz pouca insulina para se proteger da glicose materna; ao nascer, falta glicose para o cérebro.",
+                    "O feto desenvolve resistência insulínica intraútero que desaparece subitamente ao nascer.",
+                    "A hiperglicemia materna causa hiperinsulinemia fetal. Ao nascer, o aporte de glicose cessa bruscamente (corte do cordão), mas a insulina fetal continua alta, consumindo rapidamente a glicose do bebê.",
+                    "O uso de insulina pela mãe atravessa a placenta e intoxica o feto."
+                ],
+                correct: 2,
+                explanation: "<strong>Resposta Correta: C</strong><br>A hiperglicemia materna leva o pâncreas fetal a produzir muita insulina. Ao nascer, o aporte de glicose cessa, mas a hiperinsulinemia fetal persiste, causando hipoglicemia."
+            },
+            {
+                category: "Complicações Obstétricas",
+                question: "Gestante de 32 semanas, com diagnóstico de DMG. Ao ultrassom obstétrico, nota-se Polidrâmnio. Qual a explicação fisiopatológica para este achado?",
+                options: [
+                    "A insulina fetal aumenta a produção de urina pelos rins maternos.",
+                    "A hiperglicemia fetal provoca diurese osmótica no feto (poliúria fetal). Como a urina fetal é o principal componente do líquido amniótico nessa fase, ocorre aumento do volume (polidrâmnio).",
+                    "A placenta inflamada secreta líquido excessivo.",
+                    "O feto com macrossomia deglute menos líquido amniótico por compressão esofágica."
+                ],
+                correct: 1,
+                explanation: "<strong>Resposta Correta: B</strong><br>Glicose materna passa para o feto → Hiperglicemia fetal → Glicosúria fetal → Diurese osmótica → Poliúria fetal → Aumento do líquido amniótico."
+            },
+            
+            // BLOCO E
+            {
+                category: "Farmacologia (Incretinas)",
+                question: "O conceito do 'Octeto Ominoso' descreve os múltiplos defeitos fisiopatológicos do DM2. Um desses defeitos é o 'Efeito Incretínico Reduzido'. Qual classe farmacológica atua diretamente corrigindo este defeito específico e qual seu mecanismo de ação?",
+                options: [
+                    "Sulfonilureias; estimulam a secreção de insulina independente da glicose.",
+                    "Inibidores de SGLT2; bloqueiam a reabsorção renal de glicose.",
+                    "Agonistas do receptor de GLP-1; mimetizam a ação do GLP-1, estimulando insulina glicose-dependente e inibindo glucagon, além de retardar esvaziamento gástrico.",
+                    "Tiazolidinedionas; aumentam a sensibilidade à insulina no músculo e tecido adiposo."
+                ],
+                correct: 2,
+                explanation: "<strong>Resposta Correta: C</strong><br>Os análogos de GLP-1 restauram a via incretínica, estimulando insulina de forma glicose-dependente e inibindo glucagon, corrigindo o defeito específico."
+            },
+            {
+                category: "Farmacologia (iSGLT2)",
+                question: "Os inibidores do cotransportador Sódio-Glicose 2 (iSGLT2), como a Dapagliflozina, revolucionaram o tratamento do DM2. Além do controle glicêmico, qual é o mecanismo renal que explica seus benefícios e qual efeito adverso grave (embora raro) está associado a seu mecanismo de ação independente de insulina?",
+                options: [
+                    "Inibem a secreção de renina; risco de hipercalemia.",
+                    "Promovem glicosúria forçada, reduzindo a glicotoxidade e o peso; risco de Cetoacidose Diabética Euglicêmica (normoglicêmica).",
+                    "Aumentam a excreção de ácido úrico; risco de gota aguda.",
+                    "Bloqueiam a neoglicogênese renal; risco de acidose lática."
+                ],
+                correct: 1,
+                explanation: "<strong>Resposta Correta: B</strong><br>Ao promover glicosúria, baixam a glicemia sem aumentar insulina. Se houver deficiência insulínica de base, pode ocorrer lipólise e cetose mesmo com glicemia 'normal' (CAD Euglicêmica)."
+            },
+            {
+                category: "Farmacologia (Metformina)",
+                question: "No tratamento do DM2, a Metformina é considerada a primeira linha na maioria dos casos. Qual é o seu alvo fisiopatológico primário, conforme descrito no 'modelo moderno' do tratamento?",
+                options: [
+                    "Aumentar a secreção de insulina pancreática.",
+                    "Reduzir a Produção Hepática de Glicose (gliconeogênese), combatendo a resistência insulínica no fígado.",
+                    "Inibir a absorção intestinal de carboidratos.",
+                    "Aumentar a excreção renal de glicose."
+                ],
+                correct: 1,
+                explanation: "<strong>Resposta Correta: B</strong><br>O principal mecanismo da metformina é inibir a gliconeogênese hepática excessiva (produção hepática de glicose), principal causa da hiperglicemia de jejum."
+            },
+            {
+                category: "Efeitos Adversos",
+                question: "Um paciente com DM2 em uso de Sulfonilureia (Glibenclamida) apresenta episódios frequentes de hipoglicemia. Com base no mecanismo de ação desta classe, por que isso ocorre?",
+                options: [
+                    "Elas aumentam a sensibilidade à insulina de forma imprevisível.",
+                    "Elas bloqueiam a degradação da insulina endógena.",
+                    "Elas estimulam a secreção de insulina pelas células beta fechando os canais de K+ ATP-dependentes, de forma independente do nível de glicose plasmática (secreção não-inteligente).",
+                    "Elas impedem a ação do glucagon no fígado."
+                ],
+                correct: 2,
+                explanation: "<strong>Resposta Correta: C</strong><br>Sulfonilureias estimulam a secreção de insulina de forma contínua e independente da glicemia. Se o paciente não comer, a insulina continua sendo liberada, causando hipoglicemia."
+            },
+            {
+                category: "Farmacologia (Glitazonas)",
+                question: "Considerando o papel do tecido adiposo no DM2, as Tiazolidinedionas (ex: Pioglitazona) têm um mecanismo de ação específico. Qual é ele e qual o efeito clínico resultante?",
+                options: [
+                    "Agonismo do receptor PPAR-gama, favorecendo a diferenciação de adipócitos e o armazenamento de lipídios no subcutâneo (reduzindo lipotoxicidade visceral/hepática), com consequente aumento da sensibilidade à insulina.",
+                    "Bloqueio da lipase intestinal, causando perda de peso por esteatorreia.",
+                    "Aumento da termogênese no tecido adiposo marrom, queimando calorias.",
+                    "Inibição direta do TNF-alfa inflamatório."
+                ],
+                correct: 0,
+                explanation: "<strong>Resposta Correta: A</strong><br>As glitazonas agem no receptor PPAR-gama, recrutando adipócitos saudáveis no subcutâneo para armazenar gordura, retirando a gordura tóxica (lipotoxicidade) do fígado e músculo."
+            }
+        ];
+
+        // State
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let userAnswers = new Array(questions.length).fill(null);
+        let hasAnswered = false;
+
+        // Elements
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const quizContainer = document.getElementById('quiz-container');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const qText = document.getElementById('q-text');
+        const qCategory = document.getElementById('q-category');
+        const optionsContainer = document.getElementById('options-container');
+        const submitBtn = document.getElementById('submit-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const explanationPanel = document.getElementById('explanation-panel');
+        const explanationText = document.getElementById('explanation-text');
+        
+        const progressContainer = document.getElementById('progress-container');
+        const currentQEl = document.getElementById('current-q');
+        const totalQEl = document.getElementById('total-q');
+        const progressBar = document.getElementById('progress-bar');
+        
+        const finalScoreEl = document.getElementById('final-score');
+        const feedbackMessage = document.getElementById('feedback-message');
+        const scoreIcon = document.getElementById('score-icon');
+
+        // Initial Setup
+        totalQEl.textContent = questions.length;
+
+        function startQuiz() {
+            welcomeScreen.classList.add('hidden');
+            quizContainer.classList.remove('hidden');
+            progressContainer.classList.remove('hidden');
+            progressContainer.classList.add('flex');
+            
+            currentQuestionIndex = 0;
+            score = 0;
+            userAnswers = new Array(questions.length).fill(null);
+            
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            hasAnswered = false;
+            const q = questions[currentQuestionIndex];
+            
+            // Update UI Text
+            qCategory.textContent = q.category;
+            qText.textContent = q.question;
+            currentQEl.textContent = currentQuestionIndex + 1;
+            
+            // Update Progress Bar
+            const progress = ((currentQuestionIndex) / questions.length) * 100;
+            progressBar.style.width = `${progress}%`;
+
+            // Reset UI states
+            explanationPanel.classList.add('hidden');
+            submitBtn.classList.remove('hidden');
+            submitBtn.disabled = true;
+            nextBtn.classList.add('hidden');
+            
+            // Render Options
+            optionsContainer.innerHTML = '';
+            q.options.forEach((opt, index) => {
+                const div = document.createElement('div');
+                div.className = 'option-card bg-white p-4 rounded-lg flex items-start gap-3';
+                div.onclick = () => selectOption(index);
+                div.id = `opt-${index}`;
+                
+                div.innerHTML = `
+                    <div class="mt-1 min-w-[20px] h-5 w-5 rounded-full border-2 border-gray-300 flex items-center justify-center">
+                        <div class="h-2.5 w-2.5 rounded-full bg-blue-600 opacity-0 transition-opacity"></div>
+                    </div>
+                    <span class="text-gray-700 font-medium text-sm sm:text-base">${opt}</span>
+                `;
+                optionsContainer.appendChild(div);
+            });
+        }
+
+        function selectOption(index) {
+            if (hasAnswered) return;
+
+            // Visual update
+            document.querySelectorAll('.option-card').forEach((el, i) => {
+                const dot = el.querySelector('.bg-blue-600');
+                if (i === index) {
+                    el.classList.add('selected');
+                    el.style.borderColor = '#2563eb';
+                    dot.classList.remove('opacity-0');
+                } else {
+                    el.classList.remove('selected');
+                    el.style.borderColor = '#e2e8f0';
+                    dot.classList.add('opacity-0');
+                }
+            });
+
+            // Store selection
+            userAnswers[currentQuestionIndex] = index;
+            submitBtn.disabled = false;
+        }
+
+        function submitAnswer() {
+            if (hasAnswered) return;
+            hasAnswered = true;
+
+            const correctIndex = questions[currentQuestionIndex].correct;
+            const selectedIndex = userAnswers[currentQuestionIndex];
+            
+            // Update Score
+            if (selectedIndex === correctIndex) {
+                score++;
+            }
+
+            // Visual Feedback
+            const options = document.querySelectorAll('.option-card');
+            
+            options.forEach((el, i) => {
+                el.classList.add('disabled', 'cursor-default');
+                el.onclick = null; // Disable click
+                
+                if (i === correctIndex) {
+                    el.classList.add('correct');
+                    el.classList.remove('selected');
+                    el.querySelector('.bg-blue-600').parentElement.style.borderColor = '#10b981';
+                    el.querySelector('.bg-blue-600').classList.remove('bg-blue-600');
+                    el.querySelector('.rounded-full div').classList.add('bg-green-600');
+                    el.innerHTML += '<i class="fa-solid fa-check text-green-600 ml-auto mt-1"></i>';
+                } else if (i === selectedIndex && i !== correctIndex) {
+                    el.classList.add('wrong');
+                    el.classList.remove('selected');
+                    el.querySelector('.bg-blue-600').parentElement.style.borderColor = '#ef4444';
+                    el.querySelector('.bg-blue-600').classList.remove('bg-blue-600');
+                    el.querySelector('.rounded-full div').classList.add('bg-red-600');
+                    el.innerHTML += '<i class="fa-solid fa-xmark text-red-600 ml-auto mt-1"></i>';
+                }
+            });
+
+            // Show Explanation
+            explanationText.innerHTML = questions[currentQuestionIndex].explanation;
+            explanationPanel.classList.remove('hidden');
+            explanationPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            // Toggle Buttons
+            submitBtn.classList.add('hidden');
+            nextBtn.classList.remove('hidden');
+
+            // If last question, change next button text
+            if (currentQuestionIndex === questions.length - 1) {
+                nextBtn.innerHTML = 'Ver Resultado <i class="fa-solid fa-flag-checkered ml-2"></i>';
+                nextBtn.onclick = showResults;
+            }
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            renderQuestion();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showResults() {
+            quizContainer.classList.add('hidden');
+            progressContainer.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+
+            finalScoreEl.textContent = score;
+            const percentage = (score / questions.length) * 100;
+
+            if (percentage >= 90) {
+                scoreIcon.innerHTML = '🥇';
+                feedbackMessage.innerHTML = `<span class="text-green-600 font-bold">Excelente!</span> Você dominou o conteúdo. Pronto para a prova!`;
+            } else if (percentage >= 70) {
+                scoreIcon.innerHTML = '🥈';
+                feedbackMessage.innerHTML = `<span class="text-blue-600 font-bold">Muito bom!</span> Você tem um conhecimento sólido, revise apenas os detalhes.`;
+            } else if (percentage >= 50) {
+                scoreIcon.innerHTML = '🥉';
+                feedbackMessage.innerHTML = `<span class="text-orange-600 font-bold">Na média.</span> Há espaço para melhorar. Revise os comentários das questões erradas.`;
+            } else {
+                scoreIcon.innerHTML = '📚';
+                feedbackMessage.innerHTML = `<span class="text-red-600 font-bold">Atenção.</span> Recomendamos reler o material teórico com calma.`;
+            }
+        }
+
+        function restartQuiz() {
+            resultScreen.classList.add('hidden');
+            startQuiz();
+        }
+
+        function shareResult() {
+            const text = `Fiz o Simulado Avançado de Endocrinologia e acertei ${score} de 25 questões! 🩺💊`;
+            
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Meu Resultado no Simulado',
+                    text: text,
+                    url: window.location.href
+                });
+            } else {
+                navigator.clipboard.writeText(text);
+                alert('Resultado copiado para a área de transferência!');
+            }
+        }
+    </script>
+</body>
+</html>
